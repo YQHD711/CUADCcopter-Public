@@ -1,0 +1,106 @@
+# ============================================================
+# CUADCcopter 配置文件
+# 所有参数均可通过 YAML 修改，程序启动时加载
+# ============================================================
+
+# --- 通信传输层 ---
+communication:
+  transport: serial              # 传输方式: serial | tcp | udp
+  serial:
+    port: "COM15"                # 串口号
+    baud_rate: 115200            # 波特率
+  tcp:
+    host: "127.0.0.1"            # TCP 服务端地址
+    port: 5762                   # TCP 端口
+  udp:
+    host: "192.168.144.14"      # UDP 目标地址
+    port: 14555                  # UDP 端口
+
+# --- MAVLink 身份标识 ---
+mavlink:
+  system_id: 2                   # 本机系统 ID
+  component_id: 190              # 本机组件 ID (MAV_COMP_ID_GPS)
+  target_system: 1               # 目标系统 ID (飞控)
+  target_component: 0            # 目标组件 ID
+
+# --- 相机参数 ---
+camera:
+  index: 0                       # 摄像头索引 (VID/PID 枚举失败时的备用值)
+  width: 1920                    # 采集分辨率宽度
+  height: 1080                   # 采集分辨率高度
+  fps: 60                        # 采集帧率
+  # 相机内参 (标定结果, RMS=0.61px)
+  fx: 933.8021
+  fy: 934.5064
+  cx: 983.2779
+  cy: 533.8812
+  dist_coeffs: [1.495591, -0.806241, 0.0, 0.0, -0.122542, 1.852959, -0.393572, -0.432129, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  # 相机安装偏移 (机体坐标系: X前 Y右 Z下, 单位米)
+  tx: 0.0
+  ty: 0.0
+  tz: 0.4
+  # 云台安装角 (度)
+  mount_roll: 0.0
+  mount_pitch: 0.0                  # 相机直接朝下安装，R_cam2body已处理光轴→机体Z的映射
+  mount_yaw: 0.0
+
+# --- 飞行控制参数 ---
+control:
+  kp: 0.001                      # PID 比例系数
+  deadzone: 30.0                 # 最终死区阈值 (像素)
+  deadzone_big: 50.0             # 一级死区阈值 (像素)
+  max_speed: 0.3                 # 最大速度限制 (m/s)
+  initial_heading: 46.5          # 起飞初始航向角 (度)
+  toudan_time_out: 120000        # 投弹超时时间 (毫秒)
+  manual_observe: false          # 测试用: 拦截状态机，仅检测+输出，不发控制
+  # 舵机通道及X轴校准偏移
+  servo_channel_left: 6          # 左舵机通道号
+  servo_channel_right: 7         # 右舵机通道号
+  servo_offset_left_x: 35        # 左舵机X轴偏移 (像素)//左侧要使用正
+  servo_offset_right_x: -80      # 右舵机X轴偏移 (像素)//右侧要使用负
+
+# --- YOLO 模型配置 ---
+yolo:
+  backend: "tensorrtoox"                # 推理后端: ONNX | TensorRT识别硬编码如果不为tensorrt则使用ONNX
+  model_path: "best_blue.onnx"   # ONNX 模型路径
+  engine_path: "best_cuadc10.10.2.engine"  # TensorRT 引擎路径
+  class_path: "classes2.txt"     # 类别文件路径
+  use_gpu: true                  # onnx是否使用 GPU 推理//TensorRT 必须使用 GPU
+
+# --- 航点规划参数 ---
+waypoint:
+  default_altitude: 2.5          # 默认飞行高度 (米)
+  distance_to_drop_zone: 30.0    # 起飞点到投弹区距离 (米)
+  distance_to_recon1: 56.0       # 起飞点到侦察点1距离 (米)
+  distance_to_recon2: 59.0       # 起飞点到侦察点2距离 (米)
+  recon_side_distance: 2.6       # 侦察侧向偏移距离 (米)
+  delay_takeoff: 1.0             # 起飞前延时 (秒)
+  delay_drop_point: 1.0          # 投弹点停留延时 (秒)
+  delay_after_drop: 1.0          # 投弹后延时 (秒)
+  delay_return: 1.0              # 返航延时 (秒)
+  delay_recon_main: 1.0          # 主侦察点延时 (秒)
+  delay_recon_secondary: 1.0     # 次侦察点延时 (秒)
+  delay_recon_side: 1.0          # 侧向侦察点延时 (秒)
+
+# --- RTK 差分定位配置 ---
+rtk:
+  enabled: true                 # 是否启用 RTK
+  ntrip_host: "124.221.132.21"     # NTRIP 服务器地址
+  ntrip_port: 8002               # NTRIP 端口
+  ntrip_mountpoint: "RTCM33_GRCEJ"  # NTRIP 挂载点
+  ntrip_username: "cbad0023660"    # NTRIP 用户名
+  ntrip_password: "6505c854"        # NTRIP 密码
+  gps_accuracy_threshold: 2.0    # GPS 水平精度阈值 (米)
+  min_satellites: 20             # 最少卫星数
+  gga_interval_sec: 5            # GGA 上报间隔 (秒)
+  reconnect_interval_sec: 5      # 断线重连间隔 (秒)
+  max_reconnect_attempts: 3      # 最大重连次数
+  fix_timeout_sec: 60            # RTK FIX 超时时间 (秒)
+  allow_gps_flight: true         # 超时后是否允许仅用 GPS 飞行
+
+# --- 目标跟踪/聚类参数 ---
+tracking:
+  cluster_radius_m: 0.7          # GPS 聚类匹配半径 (米)
+  min_samples: 5                 # 最少检测帧数才算稳定目标
+  max_targets: 3                 # 最多追踪目标数
+  max_age_frames: 30             # 簇无更新帧数后删除
